@@ -111,6 +111,7 @@ def regenerate_road_gaps():
 def start_new_game():
     global ball_pos, ball_velocity, score, coins, level, lives, game_start_time, game_time, level_start_time, current_level_time
     global road_segments, obstacles, clouds, speed_z, current_lane, slide_timer
+    global last_fireball_spawn 
 
     # Reset ball position and velocity
     ball_pos = [0, 12, 20]
@@ -126,6 +127,7 @@ def start_new_game():
     game_time = 0
     level_start_time = 0
     current_level_time = 0
+    last_fireball_spawn = 0
 
     # Clear and regenerate game objects
     road_segments = []
