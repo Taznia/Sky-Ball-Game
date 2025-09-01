@@ -55,6 +55,14 @@ name_input_text = ""
 # Global scores system
 SCORE_FILE = "global_scores.txt"
 
+
+# fireballs
+fireballs = []
+last_fireball_spawn = 0
+fireball_spawn_gap = 120
+landing_y = 10           
+
+
 def lose_life():
     global lives, game_over, ball_pos, ball_velocity, speed_z, current_lane, slide_timer
     global life_message_timer, life_message_text, game_time, level_start_time, current_level_time, game_state
@@ -135,7 +143,7 @@ def init_game():
     clouds.clear()
     balloons.clear()
     stars.clear()
-    
+    fireballs.clear() 
     
     for i in range(800):
         stars.append({
@@ -430,6 +438,58 @@ def draw_obstacles():
         
         glPopMatrix()
 
+def draw_fireballs():
+    for fb in fireballs:
+        if not fb['alive']:
+            continue
+
+        glPushMatrix()
+        glTranslatef(fb['x'], fb['y'], fb['z'])
+
+        # pulse
+        flicker = 1.0 + 0.05 * math.sin(game_time * 0.3)
+
+        # main body
+        R_base = 7.0
+        R = R_base * flicker
+        glColor3f(1.0, 0.55, 0.05)
+        glutSolidSphere(R, 16, 16)
+
+        # BIG spikes, straight UP
+        glColor3f(1.0, 0.45, 0.00)
+        big_count = 3 if random.random() < 0.5 else 4
+        for _ in range(big_count):
+            glPushMatrix()
+            ox = random.uniform(-2.0, 2.0)
+            oz = random.uniform(-2.0, 2.0)
+            glTranslatef(ox, R + 0.2, oz)
+            glRotatef(-90, 1, 0, 0)
+            base = random.uniform(2.2, 3.2) * flicker
+            h    = random.uniform(10.0, 14.0) * flicker
+            gluCylinder(gluNewQuadric(), base, 0.0, h, 10, 1)
+            glPopMatrix()
+
+        # SMALL spikes, straight UP 
+        glColor3f(1.0, 0.60, 0.05)
+        small_count = random.randint(14, 20)
+        for _ in range(small_count):
+            ring_r = random.uniform(0.0, 5.0)
+            ang = random.uniform(0.0, 360.0)
+            ang_rad = ang * (math.pi / 180.0)  
+            x = ring_r * math.cos(ang_rad)
+            z = ring_r * math.sin(ang_rad)
+            y_surface = math.sqrt(max(0.0, R*R - (x*x + z*z)))
+
+            glPushMatrix()
+            glTranslatef(x, y_surface + 0.15, z)
+            glRotatef(-90, 1, 0, 0)
+            base = random.uniform(0.9, 1.6) * flicker
+            h    = random.uniform(4.0, 7.0) * flicker
+            gluCylinder(gluNewQuadric(), base, 0.0, h, 8, 1)
+            glPopMatrix()
+
+        glPopMatrix()
+
 def draw_clouds():
     glColor3f(1, 1, 1)  # White clouds
     for cloud in clouds:
@@ -576,6 +636,60 @@ def draw_sky():
     glVertex3f(-1000, -2, road_length + 1000)
     glEnd()
 
+
+def spawn_fireball():
+    ahead_min = ball_pos[2] + 500
+    ahead_max = ball_pos[2] + 900
+    candidates = [seg for seg in road_segments
+                  if ahead_min <= seg['z'] <= ahead_max and not seg['has_gap']]
+    if not candidates:
+        return
+    seg = random.choice(candidates)
+    width = get_current_road_width() + abs(seg['curve']) * 10 
+
+    x = seg['x_offset'] + random.uniform(-width/2 + 8, width/2 - 8)
+    z = seg['z'] + segment_length * 0.5
+    y = random.uniform(140, 220)
+
+    toward_speed = max(8.0, speed_z * 0.8)
+    fireballs.append({
+        'x': x, 'y': y, 'z': z,
+        'vx': 0.0,
+        'vy': -2.0,
+        'vz': -toward_speed,
+        'alive': True,
+        'state': 'fall',
+        'ttl': 0,
+        'radius': 13.0
+    })
+
+def update_fireballs():
+    GRAV = -0.35
+    for fb in fireballs:
+        if not fb['alive']:
+            continue
+
+        if fb['state'] == 'fall':
+            fb['vy'] += GRAV
+            fb['x']  += fb['vx']
+            fb['y']  += fb['vy']
+            fb['z']  += fb['vz']
+            if fb['y'] <= landing_y:
+                fb['y'] = landing_y
+                fb['vy'] = 0.0
+                fb['vx'] = 0.0
+                fb['vz'] = 0.0
+                fb['state'] = 'landed'
+                fb['ttl'] = 150
+        else:
+            fb['ttl'] -= 1
+            if fb['ttl'] <= 0:
+                fb['alive'] = False
+
+    # cull far-off (in-place slice keeps same list object)
+    fireballs[:] = [fb for fb in fireballs
+                    if fb['alive'] and (ball_pos[2] - 150) <= fb['z'] <= (ball_pos[2] + 2000)]
+
 def check_collision():
     global game_over, coins, score
     
@@ -638,6 +752,18 @@ def check_collision():
             lose_life()
             return
     
+    # fireball collisions
+    for fb in fireballs:
+        if not fb['alive']:
+            continue
+        dx = ball_pos[0] - fb['x']
+        dy = ball_pos[1] - fb['y']
+        dz = ball_pos[2] - fb['z']
+        if math.sqrt(dx*dx + dy*dy + dz*dz) < (12 + fb['radius']):
+            fb['alive'] = False
+            lose_life()
+            return
+        
     for coin in coins_list:
         if not coin['collected']:
             
@@ -654,6 +780,7 @@ def check_collision():
 
 def update_ball():
     global ball_pos, ball_velocity, score, level, level_start_time, current_level_time, level_message_timer, level_message_text
+    global last_fireball_spawn
     
     if game_over:
         return
@@ -746,6 +873,10 @@ def update_ball():
             level += 1
             level_start_time = game_time
             current_level_time = 0
+
+            if level == 2:
+                spawn_fireball()
+                last_fireball_spawn = game_time
             
             # Regenerate road segments with new gap frequency for the new level
             regenerate_road_gaps()
@@ -840,10 +971,20 @@ def setupCamera():
 
 def idle():
     global life_message_timer, game_time, level_message_timer
+    global last_fireball_spawn
     
     # Only update game when actually playing
     if game_state == "playing":
         update_ball()
+
+
+        if level >= 2 and (game_time - last_fireball_spawn) >= fireball_spawn_gap:
+            spawn_fireball()
+            last_fireball_spawn = game_time
+
+        if fireballs:
+            update_fireballs()
+            
         if life_message_timer>0:
             life_message_timer-=1
         if level_message_timer>0:
@@ -1079,6 +1220,11 @@ def showScreen():
     
     # Draw obstacles
     draw_obstacles()
+
+
+    #fireball drawn only if level 2
+    if level >= 2:
+        draw_fireballs()
     
     # Draw ball last (on top)
     draw_ball()
