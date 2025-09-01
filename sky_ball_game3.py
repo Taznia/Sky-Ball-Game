@@ -63,6 +63,8 @@ fireball_spawn_gap = 120
 landing_y = 10           
 
 cheat_mode = False
+cheat_end_time = 0 
+cheat_used_level = -1 
 
 def lose_life():
     global lives, game_over, ball_pos, ball_velocity, speed_z, current_lane, slide_timer
@@ -113,6 +115,7 @@ def start_new_game():
     global ball_pos, ball_velocity, score, coins, level, lives, game_start_time, game_time, level_start_time, current_level_time
     global road_segments, obstacles, clouds, speed_z, current_lane, slide_timer
     global last_fireball_spawn 
+    global cheat_end_time, cheat_used_level, cheat_mode
 
     # Reset ball position and velocity
     ball_pos = [0, 12, 20]
@@ -129,6 +132,11 @@ def start_new_game():
     level_start_time = 0
     current_level_time = 0
     last_fireball_spawn = 0
+
+    #cheatmode reset
+    cheat_mode = False
+    cheat_end_time = 0
+    cheat_used_level = -1
 
     # Clear and regenerate game objects
     road_segments = []
@@ -884,18 +892,22 @@ def update_ball():
             # Regenerate road segments with new gap frequency for the new level
             regenerate_road_gaps()
     if cheat_mode:
-        for coin in coins_list:
-            if coin['collected']:
-                continue
-            dx = ball_pos[0] - coin['x']
-            dy = ball_pos[1] - coin['y']
-            dz = ball_pos[2] - coin['z']
-            dist = math.sqrt(dx*dx + dy*dy + dz*dz)
-            if dist < 300:  # only pull if within 300 units
-                pull = 0.15  # adjust speed of attraction
-                coin['x'] += dx * pull
-                coin['y'] += dy * pull
-                coin['z'] += dz * pull
+        if game_time >= cheat_end_time:
+            cheat_mode = False
+            print("Cheat OFF")
+        else:
+            for coin in coins_list:
+                if coin['collected']:
+                    continue
+                dx = ball_pos[0] - coin['x']
+                dy = ball_pos[1] - coin['y']
+                dz = ball_pos[2] - coin['z']
+                dist = math.sqrt(dx*dx + dy*dy + dz*dz)
+                if dist < 300:
+                    pull = 0.15
+                    coin['x'] += dx * pull
+                    coin['y'] += dy * pull
+                    coin['z'] += dz * pull
 
     check_collision()
 
@@ -943,10 +955,19 @@ def keyboardListener(key, x, y):
         speed_z=max(4.0, speed_z-1.0)
     elif key==b' ':
         speed_z=0.0
-    elif key == b'c':   # press C to toggle coin magnet cheat
-        global cheat_mode
-        cheat_mode = not cheat_mode
-        print("Cheat mode:", cheat_mode)
+    elif key == b'c':  # coin magnet cheat: 5s, once per level
+        global cheat_mode, cheat_end_time, cheat_used_level
+        if game_state != "playing":
+            return
+        if cheat_mode:
+            print("Cheat already active!")
+        elif cheat_used_level == level:
+            print("Cheat already used this level!")
+        else:
+            cheat_mode = True
+            cheat_end_time = game_time + 5 * 60   # 5 seconds at ~60 fps
+            cheat_used_level = level
+            print(f"Cheat ON for 5s (Level {level})")
 
 def specialKeyListener(key, x, y):
     global camera_pos
@@ -1290,6 +1311,11 @@ def showScreen():
             draw_text(10, 650, "PRESS 'F' TO START MOVING!")
         else:
             draw_text(10, 650, f"Speed: {speed_z:.1f} - Press SPACE to stop")
+
+        #cheat mode status    
+        if cheat_mode:
+            secs_left = max(0, (cheat_end_time - game_time) // 60)
+            draw_text(10, 680, f"CHEAT: Coin Magnet ({secs_left}s)")
         
         nearest_coin_distance=999
         for coin in coins_list:
