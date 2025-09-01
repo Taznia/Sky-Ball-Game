@@ -877,7 +877,7 @@ def update_ball():
             level_start_time = game_time
             current_level_time = 0
 
-            if level == 2:
+            if level == 3:
                 spawn_fireball()
                 last_fireball_spawn = game_time
             
@@ -998,7 +998,7 @@ def idle():
         update_ball()
 
 
-        if level >= 2 and (game_time - last_fireball_spawn) >= fireball_spawn_gap:
+        if level >= 3 and (game_time - last_fireball_spawn) >= fireball_spawn_gap:
             spawn_fireball()
             last_fireball_spawn = game_time
 
