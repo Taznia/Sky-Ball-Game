@@ -52,7 +52,8 @@ next_segment_index=0
 fireballs = []
 last_fireball_spawn = 0
 fireball_spawn_gap = 120  
-landing_y = 10               
+landing_y = 10  
+cheat_mode = False
 
 
 def lose_life():
@@ -335,13 +336,13 @@ def draw_fireballs():
         glScalef(flicker, flicker, flicker)
 
         # main body
-        R = 12.0
+        R = 8.0
         glColor3f(1.0, 0.55, 0.05)
         glutSolidSphere(R, 16, 16)
 
         # BIG spikes (1–2), straight UP
         glColor3f(1.0, 0.45, 0.00)
-        big_count = 1 if random.random() < 0.5 else 2
+        big_count = 2 if random.random() < 0.5 else 3
         for _ in range(big_count):
             glPushMatrix()
             ox = random.uniform(-2.0, 2.0)
@@ -355,7 +356,7 @@ def draw_fireballs():
 
         # SMALL spikes (5–6), straight UP (no yaw/pitch at all)
         glColor3f(1.0, 0.60, 0.05)
-        small_count = random.randint(5, 6)
+        small_count = random.randint(9, 10)
         for _ in range(small_count):
             # keep them near the top cap so they read as 'upward fire'
             ring_r = random.uniform(0.0, 5.0)        # tighter ring than before
@@ -660,6 +661,7 @@ def check_collision():
 
 def update_ball():
     global ball_pos, ball_velocity, score, level, level_start_time, current_level_time, level_message_timer, level_message_text
+    global last_fireball_spawn
     
     if game_over:
         return
@@ -723,7 +725,20 @@ def update_ball():
         if level == 2:
             spawn_fireball()
             last_fireball_spawn = game_time
-    
+    if cheat_mode:
+        for coin in coins_list:
+            if coin['collected']:
+                continue
+            dx = ball_pos[0] - coin['x']
+            dy = ball_pos[1] - coin['y']
+            dz = ball_pos[2] - coin['z']
+            dist = math.sqrt(dx*dx + dy*dy + dz*dz)
+            if dist < 300:  # only pull if within 300 units
+                pull = 0.15  # adjust speed of attraction
+                coin['x'] += dx * pull
+                coin['y'] += dy * pull
+                coin['z'] += dz * pull
+
     check_collision()
 
 def keyboardListener(key, x, y):
@@ -762,6 +777,10 @@ def keyboardListener(key, x, y):
         speed_z=max(4.0, speed_z-1.0)
     elif key==b' ':
         speed_z=0.0
+    elif key == b'c':   # press C to toggle coin magnet cheat
+        global cheat_mode
+        cheat_mode = not cheat_mode
+        print("Cheat mode:", cheat_mode)
 
 def specialKeyListener(key, x, y):
     global camera_pos
