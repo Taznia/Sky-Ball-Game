@@ -1,0 +1,13 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# OpenGL cache or build artifacts
+OpenGL/__pycache__/
+OpenGL/*.pyc
+OpenGL/*.pyo
+
+# VSCode
+.vscode/
