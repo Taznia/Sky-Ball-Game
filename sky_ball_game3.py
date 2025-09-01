@@ -62,6 +62,7 @@ last_fireball_spawn = 0
 fireball_spawn_gap = 120
 landing_y = 10           
 
+cheat_mode = False
 
 def lose_life():
     global lives, game_over, ball_pos, ball_velocity, speed_z, current_lane, slide_timer
@@ -882,14 +883,27 @@ def update_ball():
             
             # Regenerate road segments with new gap frequency for the new level
             regenerate_road_gaps()
-    
+    if cheat_mode:
+        for coin in coins_list:
+            if coin['collected']:
+                continue
+            dx = ball_pos[0] - coin['x']
+            dy = ball_pos[1] - coin['y']
+            dz = ball_pos[2] - coin['z']
+            dist = math.sqrt(dx*dx + dy*dy + dz*dz)
+            if dist < 300:  # only pull if within 300 units
+                pull = 0.15  # adjust speed of attraction
+                coin['x'] += dx * pull
+                coin['y'] += dy * pull
+                coin['z'] += dz * pull
+
     check_collision()
 
 def keyboardListener(key, x, y):
     global ball_velocity, game_over, ball_pos, score, coins, level, road_segments, obstacles, clouds, game_start_time
     global lives
     global current_lane, speed_z, slide_timer
-    global name_input_text, player_name, game_state
+    global name_input_text, player_name, game_state, cheat_mode
 
     if game_state == "welcome":
         if key == b'\r':  # Enter 
@@ -929,6 +943,10 @@ def keyboardListener(key, x, y):
         speed_z=max(4.0, speed_z-1.0)
     elif key==b' ':
         speed_z=0.0
+    elif key == b'c':   # press C to toggle coin magnet cheat
+        global cheat_mode
+        cheat_mode = not cheat_mode
+        print("Cheat mode:", cheat_mode)
 
 def specialKeyListener(key, x, y):
     global camera_pos
