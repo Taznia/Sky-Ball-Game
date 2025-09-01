@@ -323,14 +323,59 @@ def draw_obstacles():
         glPopMatrix()
 
 def draw_fireballs():
-    glColor3f(0.30, 0.16, 0.07)  # dark brown
     for fb in fireballs:
         if not fb['alive']:
             continue
+
         glPushMatrix()
         glTranslatef(fb['x'], fb['y'], fb['z'])
-        glutSolidSphere(12, 16, 16)
+
+        # pulse a little
+        flicker = 1.0 + 0.05 * math.sin(game_time * 0.3)
+        glScalef(flicker, flicker, flicker)
+
+        # main body
+        R = 12.0
+        glColor3f(1.0, 0.55, 0.05)
+        glutSolidSphere(R, 16, 16)
+
+        # BIG spikes (1–2), straight UP
+        glColor3f(1.0, 0.45, 0.00)
+        big_count = 1 if random.random() < 0.5 else 2
+        for _ in range(big_count):
+            glPushMatrix()
+            ox = random.uniform(-2.0, 2.0)
+            oz = random.uniform(-2.0, 2.0)
+            glTranslatef(ox, R + 0.2, oz)          # just above top
+            glRotatef(-90, 1, 0, 0)                # +Z -> +Y (UP)
+            base = random.uniform(2.2, 3.2)
+            h    = random.uniform(10.0, 14.0)
+            gluCylinder(gluNewQuadric(), base, 0.0, h, 10, 1)
+            glPopMatrix()
+
+        # SMALL spikes (5–6), straight UP (no yaw/pitch at all)
+        glColor3f(1.0, 0.60, 0.05)
+        small_count = random.randint(5, 6)
+        for _ in range(small_count):
+            # keep them near the top cap so they read as 'upward fire'
+            ring_r = random.uniform(0.0, 5.0)        # tighter ring than before
+            ang    = random.uniform(0.0, 360.0)
+            x = ring_r * math.cos(math.radians(ang))
+            z = ring_r * math.sin(math.radians(ang))
+            y_surface = math.sqrt(max(0.0, R*R - (x*x + z*z)))
+
+            glPushMatrix()
+            glTranslatef(x, y_surface + 0.15, z)     # sit on/just above surface
+            glRotatef(-90, 1, 0, 0)                  # point straight UP
+            base = random.uniform(0.9, 1.6)
+            h    = random.uniform(4.0, 7.0)
+            gluCylinder(gluNewQuadric(), base, 0.0, h, 8, 1)
+            glPopMatrix()
+
         glPopMatrix()
+
+
+
 
 def draw_clouds():
     glColor3f(1, 1, 1)  # White clouds
