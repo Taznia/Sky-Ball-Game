@@ -792,6 +792,7 @@ def check_collision():
 def update_ball():
     global ball_pos, ball_velocity, score, level, level_start_time, current_level_time, level_message_timer, level_message_text
     global last_fireball_spawn
+    global cheat_end_time, cheat_used_level, cheat_mode
     
     if game_over:
         return
