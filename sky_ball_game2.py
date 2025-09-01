@@ -336,13 +336,13 @@ def draw_fireballs():
         glScalef(flicker, flicker, flicker)
 
         # main body
-        R = 8.0
+        R = 7.0
         glColor3f(1.0, 0.55, 0.05)
         glutSolidSphere(R, 16, 16)
 
-        # BIG spikes (1–2), straight UP
+        # BIG spikes, straight UP
         glColor3f(1.0, 0.45, 0.00)
-        big_count = 2 if random.random() < 0.5 else 3
+        big_count = 3 if random.random() < 0.5 else 4
         for _ in range(big_count):
             glPushMatrix()
             ox = random.uniform(-2.0, 2.0)
@@ -354,9 +354,9 @@ def draw_fireballs():
             gluCylinder(gluNewQuadric(), base, 0.0, h, 10, 1)
             glPopMatrix()
 
-        # SMALL spikes (5–6), straight UP (no yaw/pitch at all)
+        # SMALL spikes, straight UP (no yaw/pitch at all)
         glColor3f(1.0, 0.60, 0.05)
-        small_count = random.randint(9, 10)
+        small_count = random.randint(14, 20)
         for _ in range(small_count):
             # keep them near the top cap so they read as 'upward fire'
             ring_r = random.uniform(0.0, 5.0)        # tighter ring than before
